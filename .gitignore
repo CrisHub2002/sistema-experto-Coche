@@ -20,4 +20,4 @@ Thumbs.db
 resultados/*.png
 
 # Logs
-*.log
+*.logdocs/
