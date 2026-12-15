@@ -1,0 +1,232 @@
+﻿modelo: "Hyundai Tucson 2025 (testigos del cuadro)"
+prefijo_accion: "accion_"
+urgencias:
+  10: "parar ya / no conducir"
+  8: "parar y comprobar, o avería de seguridad"
+  6: "llevar a revisión lo antes posible"
+  4: "aviso de mantenimiento o precaución"
+  2: "diagnóstico intermedio o informativo"
+informativos: [esc_actuando_normal, testigo_freno_normal_por_freno_de_mano]
+# Base de conocimiento: testigos del cuadro del Hyundai Tucson 2025
+# Fuente: dosier «Reglas · Coche» (manual del propietario Hyundai Tucson 2025
+#         y página de conducción preventiva de la DGT).
+# Solo vale para este modelo. Otro fabricante usa otros testigos y otros pasos.
+#
+# Convenciones
+#   - Hechos primitivos: tienen pregunta y no los concluye ninguna regla.
+#   - Hechos intermedios (diagnósticos): los concluye una regla.
+#   - Acciones: empiezan por «accion_». Lo que no empieza así es un diagnóstico
+#     o una nota informativa (no cuenta como acción).
+#   - Prioridad (más alta = más urgente):
+#       10  parar ya / no conducir
+#        8  parar y comprobar, o avería de seguridad
+#        6  llevar a revisión lo antes posible
+#        4  aviso de mantenimiento o precaución (repostar, descansar, helada)
+#        2  diagnóstico intermedio o informativo
+#   - Cada regla indica la fila del dosier de la que sale (M1, B3, N5...).
+
+preguntas:
+  # --- Aceite (M1, M2, M3) ---
+  testigo_aceite: "¿Está encendido el testigo de presión de aceite?"
+  nivel_aceite_bajo: "Con el motor apagado, ¿el nivel de aceite está por debajo del mínimo?"
+  sigue_encendido_tras_aceite: "¿El testigo de presión de aceite sigue encendido después de añadir aceite?"
+  sin_aceite_disponible: "¿No tiene aceite para añadir?"
+  testigo_nivel_aceite: "¿Está encendido el testigo de nivel de aceite?"
+  sigue_encendido_tras_revisar_nivel: "¿El testigo de nivel de aceite sigue encendido después de revisar y añadir aceite?"
+  # --- Carga (M4, M5) ---
+  testigo_carga: "¿Está encendido el testigo de la batería (sistema de carga)?"
+  correa_floja_o_rota: "Con el motor apagado, ¿la correa del alternador está floja o rota?"
+  correa_bien_tensada: "Con el motor apagado, ¿la correa del alternador está bien tensada?"
+  sigue_testigo_carga_conduciendo: "¿El testigo de la batería sigue encendido mientras conduce?"
+  # --- Temperatura, combustible, motor (M6-M9) ---
+  testigo_temperatura: "¿Está encendido el testigo de temperatura del refrigerante?"
+  testigo_combustible_bajo: "¿Está encendido el testigo de nivel bajo de combustible?"
+  testigo_mil: "¿Está encendido el testigo de avería del motor (MIL)?"
+  motor_gasolina: "¿El coche es de gasolina?"
+  motor_diesel: "¿El coche es diésel?"
+  testigo_filtro_combustible: "¿Está encendido el testigo del filtro de combustible?"
+  # --- Frenos (B1-B5) ---
+  testigo_freno: "¿Está encendido el testigo de freno?"
+  freno_estacionamiento_quitado: "¿Ha quitado el freno de mano?"
+  freno_estacionamiento_puesto: "¿Tiene puesto el freno de mano?"
+  fuga_liquido_frenos: "¿Ve alguna fuga de líquido de frenos?"
+  freno_sigue_encendido_tras_liquido: "¿El testigo de freno sigue encendido después de revisar y añadir líquido?"
+  frenos_no_van_bien: "¿Nota que los frenos no responden bien?"
+  testigo_abs: "¿Está encendido el testigo del ABS?"
+  # --- Control de estabilidad (B6, B7) ---
+  esc_parpadea: "¿El testigo del ESC parpadea?"
+  esc_fijo: "¿El testigo del ESC está fijo?"
+  # --- Neumáticos, escape y otros (N1-N7) ---
+  tpms_fijo: "¿El testigo de presión de neumáticos está fijo?"
+  tpms_parpadea: "¿El testigo de presión de neumáticos parpadea unos 60 s y queda fijo, o parpadea cada 3 s?"
+  testigo_gpf: "¿Parpadea el testigo del filtro de partículas de gasolina (GPF)?"
+  sigue_parpadeando_gpf: "¿El testigo del GPF sigue parpadeando después de conducir a más de 80 km/h unos 30 minutos?"
+  testigo_carretera_helada: "¿Está encendido el testigo de carretera helada?"
+  atencion_conductor_amarillo: "¿Parpadea en amarillo el testigo de atención al conductor?"
+  intermitente_anomalo: "¿Un intermitente se queda fijo, parpadea rápido o no se enciende?"
+  testigo_iluminacion_inteligente: "¿Está encendido el testigo de iluminación frontal inteligente?"
+  sigue_encendido_tras_reiniciar: "¿El testigo de iluminación frontal sigue encendido después de apagar y volver a arrancar?"
+
+incompatibles:
+  - [esc_parpadea, esc_fijo]
+  - [tpms_fijo, tpms_parpadea]
+  - [motor_gasolina, motor_diesel]
+  - [freno_estacionamiento_quitado, freno_estacionamiento_puesto]
+  - [correa_floja_o_rota, correa_bien_tensada]
+
+reglas:
+  # ===== Aceite =====
+  - id: M1a            # M1: presión de aceite baja
+    si: [testigo_aceite]
+    entonces: presion_aceite_baja
+    prioridad: 8
+  - id: M1b            # M1: nivel bajo -> parar y añadir aceite
+    si: [presion_aceite_baja, nivel_aceite_bajo]
+    entonces: accion_parar_y_anadir_aceite
+    prioridad: 10
+  - id: M1c            # M1: primer paso, siempre: parar, apagar y revisar el nivel
+    si: [presion_aceite_baja]
+    entonces: accion_parar_apagar_y_revisar_nivel
+    prioridad: 10
+  - id: M2a            # M2: sigue encendido tras añadir aceite
+    si: [presion_aceite_baja, sigue_encendido_tras_aceite]
+    entonces: accion_llevar_a_revision_aceite
+    prioridad: 8
+  - id: M2b            # M2: no hay aceite para añadir
+    si: [presion_aceite_baja, sin_aceite_disponible]
+    entonces: accion_llevar_a_revision_aceite
+    prioridad: 8
+  - id: M3a            # M3: testigo de nivel de aceite
+    si: [testigo_nivel_aceite]
+    entonces: accion_parar_y_revisar_nivel_aceite
+    prioridad: 8
+  - id: M3b            # M3: si sigue encendido tras revisar, a revisión
+    si: [testigo_nivel_aceite, sigue_encendido_tras_revisar_nivel]
+    entonces: accion_llevar_a_revision_aceite
+    prioridad: 8
+
+  # ===== Carga =====
+  - id: M4a            # M4: avería del alternador o del sistema de carga
+    si: [testigo_carga]
+    entonces: fallo_sistema_carga
+    prioridad: 8
+  - id: M4b            # M4: parar, apagar y mirar la correa
+    si: [fallo_sistema_carga]
+    entonces: accion_parar_apagar_y_mirar_correa
+    prioridad: 10
+  - id: M4c            # Decisión del grupo: correa floja o rota -> taller (el dosier no dice más)
+    si: [fallo_sistema_carga, correa_floja_o_rota]
+    entonces: accion_llevar_a_taller_correa
+    prioridad: 8
+  - id: M5             # M5: correa bien tensada y sigue encendido al conducir
+    si: [fallo_sistema_carga, correa_bien_tensada, sigue_testigo_carga_conduciendo]
+    entonces: accion_llevar_a_revision_electrico
+    prioridad: 6
+
+  # ===== Temperatura, combustible, motor =====
+  - id: M6a            # M6: motor sobrecalentado
+    si: [testigo_temperatura]
+    entonces: motor_sobrecalentado
+    prioridad: 8
+  - id: M6b            # M6: basta con no seguir conduciendo (el apartado del manual no está en el dosier)
+    si: [motor_sobrecalentado]
+    entonces: accion_no_seguir_conduciendo
+    prioridad: 10
+  - id: M7             # M7: depósito casi vacío
+    si: [testigo_combustible_bajo]
+    entonces: accion_repostar
+    prioridad: 4
+  - id: M8             # M8: MIL solo en gasolina (en diésel el dosier no dice nada)
+    si: [testigo_mil, motor_gasolina]
+    entonces: accion_llevar_a_revision_catalizador
+    prioridad: 6
+  - id: M9             # M9: agua en el filtro de combustible, solo diésel
+    si: [testigo_filtro_combustible, motor_diesel]
+    entonces: accion_purgar_agua_filtro_en_taller
+    prioridad: 6
+
+  # ===== Frenos =====
+  - id: B0             # Con el freno de mano puesto, el testigo de freno es normal. No es una acción.
+    si: [testigo_freno, freno_estacionamiento_puesto]
+    entonces: testigo_freno_normal_por_freno_de_mano
+    prioridad: 2
+  - id: B1a            # B1: testigo de freno con el freno de mano quitado
+    si: [testigo_freno, freno_estacionamiento_quitado]
+    entonces: nivel_liquido_frenos_bajo
+    prioridad: 8
+  - id: B1b            # B1: parar, revisar y añadir líquido, buscar fugas
+    si: [nivel_liquido_frenos_bajo]
+    entonces: accion_parar_revisar_y_anadir_liquido_frenos
+    prioridad: 10
+  - id: B2a            # B2: con fugas
+    si: [testigo_freno, fuga_liquido_frenos]
+    entonces: accion_no_conducir_llevar_a_taller
+    prioridad: 10
+  - id: B2b            # B2: sigue encendido tras revisar y añadir líquido
+    si: [nivel_liquido_frenos_bajo, freno_sigue_encendido_tras_liquido]
+    entonces: accion_no_conducir_llevar_a_taller
+    prioridad: 10
+  - id: B2c            # B2: los frenos no van bien
+    si: [frenos_no_van_bien]
+    entonces: accion_no_conducir_llevar_a_taller
+    prioridad: 10
+  - id: B3             # B3: ABS solo (el freno normal sigue funcionando)
+    si: [testigo_abs]
+    entonces: accion_llevar_a_revision_abs
+    prioridad: 6
+  - id: B4             # B4: ABS + freno de estacionamiento -> posible problema del EBD
+    si: [testigo_abs, testigo_freno, freno_estacionamiento_puesto]
+    entonces: accion_llevar_a_revision_ebd
+    prioridad: 7
+  - id: B5             # B5: ABS + freno/líquido de frenos -> el frenado no funciona bien
+    si: [testigo_abs, testigo_freno, freno_estacionamiento_quitado]
+    entonces: accion_evitar_velocidad_alta_y_revisar_ya
+    prioridad: 9
+
+  # ===== Control de estabilidad =====
+  - id: B6             # B6: ESC parpadeando = está actuando. Normal, sin acción.
+    si: [esc_parpadea]
+    entonces: esc_actuando_normal
+    prioridad: 2
+  - id: B7             # B7: ESC fijo = avería
+    si: [esc_fijo]
+    entonces: accion_llevar_a_revision_esc
+    prioridad: 6
+
+  # ===== Neumáticos, escape y otros =====
+  - id: N1             # N1: presión de neumáticos fijo
+    si: [tpms_fijo]
+    entonces: accion_comprobar_presion_neumatico
+    prioridad: 6
+  - id: N2             # N2: parpadea 60 s y queda fijo, o cada 3 s = avería del sistema
+    si: [tpms_parpadea]
+    entonces: accion_llevar_a_revision_tpms
+    prioridad: 6
+  - id: N3a            # N3: GPF (solo gasolina) con hollín acumulado
+    si: [testigo_gpf, motor_gasolina]
+    entonces: accion_conducir_80kmh_30min
+    prioridad: 4
+  - id: N3b            # N3: si sigue parpadeando, al taller
+    si: [testigo_gpf, motor_gasolina, sigue_parpadeando_gpf]
+    entonces: accion_llevar_a_taller_gpf
+    prioridad: 6
+  - id: N4             # N4: temperatura exterior por debajo de 4 °C
+    si: [testigo_carretera_helada]
+    entonces: accion_reducir_velocidad_y_evitar_maniobras_bruscas
+    prioridad: 4
+  - id: N5             # N5: atención al conductor (amarillo parpadeando)
+    si: [atencion_conductor_amarillo]
+    entonces: accion_parar_a_descansar
+    prioridad: 4
+  - id: N6             # N6: intermitente fijo, rápido o que no se enciende
+    si: [intermitente_anomalo]
+    entonces: accion_llevar_a_revision_intermitente
+    prioridad: 6
+  - id: N7a            # N7: iluminación frontal inteligente
+    si: [testigo_iluminacion_inteligente]
+    entonces: accion_parar_apagar_y_reiniciar
+    prioridad: 4
+  - id: N7b            # N7: si sigue encendido tras reiniciar, a revisión
+    si: [testigo_iluminacion_inteligente, sigue_encendido_tras_reiniciar]
+    entonces: accion_llevar_a_revision_iluminacion
+    prioridad: 6

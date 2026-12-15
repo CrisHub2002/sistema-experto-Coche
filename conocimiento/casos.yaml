@@ -1,0 +1,186 @@
+# Casos de prueba sacados del dosier «Reglas · Coche» (Hyundai Tucson 2025).
+# respuestas: lo que contesta el usuario (lo que no aparece cuenta como «no»).
+# espera:     conclusiones que tienen que salir.
+# no_espera:  conclusiones que no deben salir.
+
+casos:
+  # ---------- Aceite (M1, M2, M3) ----------
+  - id: C1
+    descripcion: "M1: testigo de aceite y nivel bajo con el motor apagado"
+    respuestas: {testigo_aceite: si, nivel_aceite_bajo: si}
+    espera: [accion_parar_apagar_y_revisar_nivel, accion_parar_y_anadir_aceite]
+    no_espera: [accion_llevar_a_revision_aceite]
+
+  - id: C2
+    descripcion: "M2: sigue encendido tras añadir aceite"
+    respuestas: {testigo_aceite: si, nivel_aceite_bajo: si, sigue_encendido_tras_aceite: si}
+    espera: [accion_llevar_a_revision_aceite]
+
+  - id: C3
+    descripcion: "M2: testigo de aceite y no hay aceite para añadir"
+    respuestas: {testigo_aceite: si, sin_aceite_disponible: si}
+    espera: [accion_llevar_a_revision_aceite]
+    no_espera: [accion_parar_y_anadir_aceite]
+
+  - id: C4
+    descripcion: "Límite M1: nivel de aceite bajo pero testigo de presión apagado"
+    respuestas: {nivel_aceite_bajo: si}
+    espera: []
+    no_espera: [accion_parar_y_anadir_aceite, accion_parar_apagar_y_revisar_nivel, accion_llevar_a_revision_aceite]
+
+  - id: C5
+    descripcion: "M3: testigo de nivel de aceite que sigue encendido tras revisar"
+    respuestas: {testigo_nivel_aceite: si, sigue_encendido_tras_revisar_nivel: si}
+    espera: [accion_parar_y_revisar_nivel_aceite, accion_llevar_a_revision_aceite]
+
+  # ---------- Carga, temperatura, combustible, motor ----------
+  - id: C6
+    descripcion: "M4: testigo de batería con la correa floja o rota"
+    respuestas: {testigo_carga: si, correa_floja_o_rota: si}
+    espera: [accion_parar_apagar_y_mirar_correa, accion_llevar_a_taller_correa]
+    no_espera: [accion_llevar_a_revision_electrico]
+
+  - id: C7
+    descripcion: "M5: testigo de batería, correa bien tensada y sigue al conducir"
+    respuestas: {testigo_carga: si, correa_bien_tensada: si, sigue_testigo_carga_conduciendo: si}
+    espera: [accion_llevar_a_revision_electrico]
+    no_espera: [accion_llevar_a_taller_correa]
+
+  - id: C8
+    descripcion: "M6: testigo de temperatura del refrigerante"
+    respuestas: {testigo_temperatura: si}
+    espera: [motor_sobrecalentado, accion_no_seguir_conduciendo]
+
+  - id: C9
+    descripcion: "M8: testigo MIL en un coche de gasolina"
+    respuestas: {testigo_mil: si, motor_gasolina: si}
+    espera: [accion_llevar_a_revision_catalizador]
+
+  - id: C10
+    descripcion: "Límite M8: testigo MIL en un diésel (el dosier no dice qué hacer)"
+    respuestas: {testigo_mil: si, motor_diesel: si}
+    espera: []
+    no_espera: [accion_llevar_a_revision_catalizador]
+
+  - id: C11
+    descripcion: "M9: testigo del filtro de combustible en un diésel"
+    respuestas: {testigo_filtro_combustible: si, motor_diesel: si}
+    espera: [accion_purgar_agua_filtro_en_taller]
+
+  - id: C12
+    descripcion: "M7: depósito casi vacío"
+    respuestas: {testigo_combustible_bajo: si}
+    espera: [accion_repostar]
+    no_espera: [accion_no_seguir_conduciendo]
+
+  # ---------- Frenos (B1-B5) ----------
+  - id: C13
+    descripcion: "B1: testigo de freno con el freno de mano quitado"
+    respuestas: {testigo_freno: si, freno_estacionamiento_quitado: si}
+    espera: [nivel_liquido_frenos_bajo, accion_parar_revisar_y_anadir_liquido_frenos]
+    no_espera: [accion_no_conducir_llevar_a_taller]
+
+  - id: C14
+    descripcion: "Límite B1: testigo de freno con el freno de mano puesto (es normal)"
+    respuestas: {testigo_freno: si, freno_estacionamiento_puesto: si}
+    espera: [testigo_freno_normal_por_freno_de_mano]
+    no_espera: [nivel_liquido_frenos_bajo, accion_parar_revisar_y_anadir_liquido_frenos, accion_no_conducir_llevar_a_taller]
+
+  - id: C15
+    descripcion: "B2: testigo de freno y fuga de líquido"
+    respuestas: {testigo_freno: si, freno_estacionamiento_quitado: si, fuga_liquido_frenos: si}
+    espera: [accion_no_conducir_llevar_a_taller]
+
+  - id: C16
+    descripcion: "B2: el testigo de freno sigue encendido tras añadir líquido"
+    respuestas: {testigo_freno: si, freno_estacionamiento_quitado: si, freno_sigue_encendido_tras_liquido: si}
+    espera: [accion_no_conducir_llevar_a_taller]
+
+  - id: C17
+    descripcion: "B3: ABS solo"
+    respuestas: {testigo_abs: si}
+    espera: [accion_llevar_a_revision_abs]
+    no_espera: [accion_evitar_velocidad_alta_y_revisar_ya, accion_llevar_a_revision_ebd, accion_no_conducir_llevar_a_taller]
+
+  - id: C18
+    descripcion: "B4: ABS y freno de estacionamiento a la vez (posible EBD)"
+    respuestas: {testigo_abs: si, testigo_freno: si, freno_estacionamiento_puesto: si}
+    espera: [accion_llevar_a_revision_ebd]
+    no_espera: [accion_evitar_velocidad_alta_y_revisar_ya, accion_parar_revisar_y_anadir_liquido_frenos]
+
+  - id: C19
+    descripcion: "Límite B3/B5: ABS y freno de líquido a la vez, se cumplen tres reglas"
+    respuestas: {testigo_abs: si, testigo_freno: si, freno_estacionamiento_quitado: si}
+    espera: [accion_evitar_velocidad_alta_y_revisar_ya]
+    no_espera: [accion_llevar_a_revision_ebd]
+
+  # ---------- ESC, neumáticos y otros ----------
+  - id: C20
+    descripcion: "B6: ESC parpadeando, está actuando. No hay que hacer nada"
+    respuestas: {esc_parpadea: si}
+    espera: [esc_actuando_normal]
+    no_espera: [accion_llevar_a_revision_esc]
+
+  - id: C21
+    descripcion: "B7: ESC fijo"
+    respuestas: {esc_fijo: si}
+    espera: [accion_llevar_a_revision_esc]
+    no_espera: [esc_actuando_normal]
+
+  - id: C22
+    descripcion: "N1: presión de neumáticos fija"
+    respuestas: {tpms_fijo: si}
+    espera: [accion_comprobar_presion_neumatico]
+    no_espera: [accion_llevar_a_revision_tpms]
+
+  - id: C23
+    descripcion: "N2: presión de neumáticos parpadea y queda fija (avería del sistema)"
+    respuestas: {tpms_parpadea: si}
+    espera: [accion_llevar_a_revision_tpms]
+    no_espera: [accion_comprobar_presion_neumatico]
+
+  - id: C24
+    descripcion: "N3: GPF parpadeando en gasolina, aún sin conducir"
+    respuestas: {testigo_gpf: si, motor_gasolina: si}
+    espera: [accion_conducir_80kmh_30min]
+    no_espera: [accion_llevar_a_taller_gpf]
+
+  - id: C25
+    descripcion: "N3: el GPF sigue parpadeando tras conducir 30 minutos a más de 80 km/h"
+    respuestas: {testigo_gpf: si, motor_gasolina: si, sigue_parpadeando_gpf: si}
+    espera: [accion_conducir_80kmh_30min, accion_llevar_a_taller_gpf]
+
+  - id: C26
+    descripcion: "N4: carretera helada"
+    respuestas: {testigo_carretera_helada: si}
+    espera: [accion_reducir_velocidad_y_evitar_maniobras_bruscas]
+    no_espera: [accion_no_seguir_conduciendo]
+
+  - id: C27
+    descripcion: "N5: atención al conductor en amarillo"
+    respuestas: {atencion_conductor_amarillo: si}
+    espera: [accion_parar_a_descansar]
+
+  - id: C28
+    descripcion: "N6: un intermitente no se enciende"
+    respuestas: {intermitente_anomalo: si}
+    espera: [accion_llevar_a_revision_intermitente]
+
+  - id: C29
+    descripcion: "N7: iluminación frontal sigue encendida tras reiniciar"
+    respuestas: {testigo_iluminacion_inteligente: si, sigue_encendido_tras_reiniciar: si}
+    espera: [accion_parar_apagar_y_reiniciar, accion_llevar_a_revision_iluminacion]
+
+  - id: C30
+    descripcion: "N7: iluminación frontal encendida, aún no se ha reiniciado"
+    respuestas: {testigo_iluminacion_inteligente: si}
+    espera: [accion_parar_apagar_y_reiniciar]
+    no_espera: [accion_llevar_a_revision_iluminacion]
+
+  # ---------- Sin ninguna acción ----------
+  - id: C31
+    descripcion: "Todos los testigos apagados: no debe salir ninguna acción"
+    respuestas: {}
+    espera: []
+    no_espera: [accion_parar_y_anadir_aceite, accion_no_seguir_conduciendo, accion_llevar_a_revision_abs,
+                accion_llevar_a_revision_esc, accion_repostar, accion_no_conducir_llevar_a_taller]
