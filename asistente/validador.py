@@ -16,6 +16,7 @@ def _soportes(reglas, primitivas, incompatibles):
     pares = [frozenset(p) for p in incompatibles]
 
     def consistente(conj):
+        """Indica si un conjunto de hechos no contiene pares incompatibles."""
         return not any(p <= conj for p in pares)
 
     sop = {p: {frozenset([p])} for p in primitivas}
@@ -45,6 +46,7 @@ def _ciclos(reglas):
     encontrados, estado = [], {}
 
     def dfs(n, camino):
+        """Busca ciclos desde un nodo y añade cada ciclo encontrado una vez."""
         estado[n] = 1
         for m in sorted(grafo.get(n, ())):
             if estado.get(m) == 1:
@@ -60,7 +62,11 @@ def _ciclos(reglas):
 
 
 def validar(base):
-    """Devuelve una lista de (nivel, mensaje) con nivel «ERROR» o «AVISO»."""
+    """Valida la estructura y la alcanzabilidad de una base de conocimiento.
+
+    Devuelve una lista de pares ``(nivel, mensaje)`` con niveles «ERROR» o
+    «AVISO» para cada problema detectado.
+    """
     reglas = base["reglas"]
     preguntas = base["preguntas"]
     incompatibles = base["incompatibles"]
@@ -70,9 +76,11 @@ def validar(base):
     problemas = []
 
     def error(msg):
+        """Añade un problema de nivel ERROR a la lista de resultados."""
         problemas.append(("ERROR", msg))
 
     def aviso(msg):
+        """Añade un problema de nivel AVISO a la lista de resultados."""
         problemas.append(("AVISO", msg))
 
     concluidos = {r.conclusion for r in reglas}

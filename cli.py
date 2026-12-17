@@ -11,6 +11,7 @@ import yaml
 
 from asistente.motor import ESTRATEGIAS, Interrogador, adelante, atras, cargar_base
 
+# Las rutas absolutas permiten ejecutar este script desde cualquier directorio.
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.join(RAIZ, "conocimiento", "reglas.yaml")
 CASOS = os.path.join(RAIZ, "conocimiento", "casos.yaml")
@@ -23,20 +24,33 @@ CASOS = os.path.join(RAIZ, "conocimiento", "casos.yaml")
 def _objetivos(base):
     """Acciones de la base (conclusiones con el prefijo del YAML), de la más
     urgente a la menos."""
+    # El prefijo distingue las conclusiones accionables de diagnósticos
+    # intermedios como «bateria_baja» o «alternador_defectuoso».
     prefijo = base["meta"].get("prefijo_accion", "")
     prioridad = {}
     for r in base["reglas"]:
         if r.conclusion.startswith(prefijo):
+            # Si varias reglas concluyen la misma acción, se conserva su
+            # prioridad máxima para que el motor la trate como un objetivo único.
             prioridad[r.conclusion] = max(prioridad.get(r.conclusion, -1), r.prioridad)
     return sorted(prioridad, key=lambda a: -prioridad[a])
 
 
 def _resumen(base, hechos, origen, estrategia):
+    """Muestra las acciones y diagnósticos concluidos y devuelve su orden.
+
+    Las acciones se presentan primero y ordenadas por prioridad; los
+    diagnósticos intermedios se añaden después solo con fines explicativos.
+    """
     meta = base["meta"]
     prefijo = meta.get("prefijo_accion", "")
     urgencias = meta.get("urgencias", {})
+    # Solo se muestran como acciones los hechos que pertenecen a la cadena
+    # actual y empiezan por el prefijo configurado en el YAML.
     acciones = [h for h in hechos if h in origen and h.startswith(prefijo)]
     acciones.sort(key=lambda a: -origen[a].prioridad)
+    # Los demás hechos concluidos son diagnósticos intermedios útiles para
+    # explicar el razonamiento, pero no representan una reparación directa.
     diag = [h for h in hechos if h in origen and not h.startswith(prefijo)]
     print("\n=== RESULTADO ===")
     if not acciones:
@@ -52,6 +66,13 @@ def _resumen(base, hechos, origen, estrategia):
 
 
 def _preguntar_como(conclusiones, origen, inicial):
+    """Permite consultar la explicación de una conclusión en modo interactivo.
+
+    El usuario introduce el número mostrado en la lista o pulsa Enter para
+    finalizar la consulta sin que se lance ninguna explicación adicional.
+    """
+    # Esta importación local evita cargar el módulo de explicación cuando el
+    # usuario solo desea validar, probar o simular.
     from asistente.explicacion import como
     if not conclusiones:
         return
@@ -69,6 +90,13 @@ def _preguntar_como(conclusiones, origen, inicial):
 
 
 def cmd_diagnosticar(args):
+    """Ejecuta el diagnóstico hacia atrás o hacia adelante según los argumentos.
+
+    Valida los hechos iniciales, selecciona los objetivos y muestra la
+    explicación final junto con el número de preguntas realizadas.
+    """
+    # Primero se carga toda la información necesaria: reglas, preguntas,
+    # incompatibilidades y metadatos de presentación.
     base = cargar_base(args.base)
     reglas = base["reglas"]
     estrategia = ESTRATEGIAS[args.estrategia]
@@ -76,6 +104,8 @@ def cmd_diagnosticar(args):
     print(f"Sistema experto · {meta.get('modelo', '')}")
     if meta.get("aviso"):
         print("AVISO: " + meta["aviso"])
+    # Normaliza la lista separada por comas y rechaza nombres que no existen
+    # como conclusión ni como pregunta antes de ejecutar el motor.
     iniciales = {h.strip() for h in (args.hechos or "").split(",") if h.strip()}
     conocidos = {r.conclusion for r in reglas} | set(base["preguntas"])
     for h in iniciales:
@@ -90,12 +120,16 @@ def cmd_diagnosticar(args):
         hechos, traza, origen = adelante(reglas, iniciales, estrategia)
         print("\nReglas disparadas (en orden):")
         for conflicto, rid, nuevo in traza:
+            # La traza conserva el conjunto conflicto elegido para cada disparo:
+            # ayuda a comprobar qué reglas competían en ese momento.
             print(f"  {rid}: conclusión «{nuevo}"
                   f"»   (conjunto conflicto: {', '.join(conflicto)})")
         concl = _resumen(base, hechos, origen, args.estrategia)
         _preguntar_como(concl, origen, "dato inicial")
         return 0
 
+    # Sin objetivo explícito se prueba cada acción de la base. Con uno, el motor
+    # se limita a demostrar esa conclusión y valida su existencia previamente.
     if args.objetivo:
         if args.objetivo not in {r.conclusion for r in reglas}:
             print(f"Error: ninguna regla concluye «{args.objetivo}».")
@@ -120,11 +154,18 @@ def cmd_diagnosticar(args):
 # ---------------------------------------------------------------------------
 
 def cmd_validar(args):
+    """Carga la base configurada y informa de sus errores y avisos.
+
+    Devuelve un código distinto de cero si la validación encuentra algún
+    problema con nivel ERROR.
+    """
     from asistente.validador import validar
     base = cargar_base(args.base)
     problemas = validar(base)
     for nivel, msg in problemas:
         print(f"[{nivel}] {msg}")
+    # El código de salida distingue errores estructurales de simples avisos:
+    # los avisos dejan pasar la ejecución, los errores la marcan como fallida.
     errores = sum(1 for n, _ in problemas if n == "ERROR")
     print(f"\n{len(base['reglas'])} reglas, {len(base['preguntas'])} preguntas, "
           f"{len(base['incompatibles'])} pares incompatibles: "
@@ -137,10 +178,16 @@ def cmd_validar(args):
 # ---------------------------------------------------------------------------
 
 def cmd_probar(args):
+    """Ejecuta los casos de prueba con una o todas las estrategias disponibles.
+
+    Imprime los fallos encontrados y, opcionalmente, también los casos
+    satisfactorios; devuelve un código distinto de cero si falla algún caso.
+    """
     from asistente.pruebas import ejecutar_casos
     base = cargar_base(args.base)
     with open(args.casos, encoding="utf-8") as f:
         casos = yaml.safe_load(f)["casos"]
+    # «todas» ejecuta cada estrategia; en los demás casos solo se usa la elegida.
     nombres = list(ESTRATEGIAS) if args.estrategia == "todas" else [args.estrategia]
     resultado = ejecutar_casos(casos, base, nombres)
     fallan = set()
@@ -166,8 +213,15 @@ def cmd_probar(args):
 # ---------------------------------------------------------------------------
 
 def cmd_simular(args):
+    """Compara los controladores en los escenarios seleccionados.
+
+    Puede simular condiciones de lluvia y generar gráficas de resultados y
+    funciones difusas en la carpeta indicada por los argumentos.
+    """
     from asistente import difuso, graficas, simulacion
     lluvia = args.lluvia
+    # El factor de lluvia modifica el tiempo objetivo y los controladores; no
+    # cambia únicamente la etiqueta mostrada al final de la simulación.
     f = difuso.FACTOR_LLUVIA if lluvia else 1.0
     umbral = difuso.TIEMPO_SEGURO_S * f
     difuso_ = difuso.ControladorDifuso(f)
@@ -176,6 +230,8 @@ def cmd_simular(args):
         "Proporcional": difuso.crear_controlador_p(difuso.TIEMPO_OBJETIVO_S * f),
         "Todo o nada": difuso.crear_todo_o_nada(difuso.TIEMPO_OBJETIVO_S * f),
     }
+    # «todos» amplía la comparación a los escenarios definidos por el módulo;
+    # así se evita duplicar aquí la selección de frenazo, ondas y cut-in.
     escenarios = (list(simulacion.ESCENARIOS.values()) if args.escenario == "todos"
                   else [simulacion.ESCENARIOS[args.escenario]])
     pv = difuso.PUNTO_VERIFICACION
@@ -216,7 +272,14 @@ def cmd_simular(args):
 # ---------------------------------------------------------------------------
 
 def construir_parser():
+    """Construye el analizador de argumentos y registra todas las subórdenes.
+
+    Cada subcomando se conecta a su función de ejecución y define sus propias
+    opciones, valores por defecto y mensajes de ayuda.
+    """
     p = argparse.ArgumentParser(prog="cli.py", description="Sistema experto y control difuso (coche)")
+    # Los subparsers convierten cada orden en una función cmd_* y hacen
+    # obligatoria la elección de una operación al ejecutar el programa.
     sub = p.add_subparsers(dest="orden", required=True)
 
     d = sub.add_parser("diagnosticar", help="diagnóstico interactivo de testigos del cuadro")
@@ -249,6 +312,11 @@ def construir_parser():
 
 
 def main(argv=None):
+    """Interpreta los argumentos recibidos y ejecuta la suborden solicitada.
+
+    Cuando se llama sin argumentos explícitos, utiliza los proporcionados por
+    el proceso; el resultado devuelto se usa como código de salida de CLI.
+    """
     args = construir_parser().parse_args(argv)
     return args.func(args)
 

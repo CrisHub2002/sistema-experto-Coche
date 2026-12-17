@@ -69,6 +69,11 @@ PUNTO_VERIFICACION = {"distancia": 2.5, "vrel": 0.0, "esperado": 0.0, "toleranci
 
 
 def _mf(universo, tipo, pts, factor=1.0):
+    """Construye una función triangular o trapezoidal sobre un universo.
+
+    Escala los puntos por ``factor`` antes de crear la membresía y utiliza
+    una forma triangular únicamente cuando ``tipo`` es ``"tri"``.
+    """
     pts = [p * factor for p in pts]
     return fuzz.trimf(universo, pts) if tipo == "tri" else fuzz.trapmf(universo, pts)
 
@@ -77,6 +82,11 @@ class ControladorDifuso:
     """Controlador Mamdani. Se usa como una función: controlador(dist_s, vrel_kmh)."""
 
     def __init__(self, factor_distancia=1.0):
+        """Inicializa las variables difusas y el sistema Mamdani.
+
+        ``factor_distancia`` multiplica el universo y las etiquetas de distancia
+        para representar condiciones de lluvia o asfalto mojado.
+        """
         f = factor_distancia
         self.factor = f
         self.dist = ctrl.Antecedent(np.arange(0, DIST_MAX_S * f + 1e-9, 0.05), "distancia")
@@ -94,13 +104,22 @@ class ControladorDifuso:
         self.sim = ctrl.ControlSystemSimulation(self.sistema)
 
     def __call__(self, dist_s, vrel_kmh):
+        """Calcula la aceleración difusa para un hueco y una velocidad relativa.
+
+        Recorta las entradas a sus rangos válidos, ejecuta el sistema Mamdani
+        y devuelve la aceleración defuzzificada en m/s².
+        """
         self.sim.input["distancia"] = float(np.clip(dist_s, 0, DIST_MAX_S * self.factor))
         self.sim.input["vrel"] = float(np.clip(vrel_kmh, -VREL_MAX, VREL_MAX))
         self.sim.compute()
         return float(self.sim.output["aceleracion"])
 
     def reglas_activas(self, dist_s, vrel_kmh):
-        """Reglas con fuerza > 0 en un punto: [(dist, vrel, salida, fuerza)]."""
+        """Devuelve las reglas activas y su fuerza mínima de disparo.
+
+        Cada elemento contiene distancia, velocidad relativa, etiqueta de
+        salida y fuerza del antecedente en el punto consultado.
+        """
         activas = []
         for (d, v), a in REGLAS.items():
             mu_d = fuzz.interp_membership(self.dist.universe, self.dist[d].mf, dist_s)
@@ -119,6 +138,7 @@ def crear_controlador_p(t_objetivo=TIEMPO_OBJETIVO_S, kd=0.8, kv=0.6):
     """Controlador proporcional de hueco temporal constante:
     a = kd·(hueco − objetivo) + kv·vrel, saturado a los límites del coche."""
     def controlador(dist_s, vrel_kmh):
+        """Calcula una orden proporcional y la limita a los valores admisibles."""
         a = kd * (dist_s - t_objetivo) + kv * (vrel_kmh / 3.6)
         return float(np.clip(a, ACEL_MIN, ACEL_MAX))
     return controlador
@@ -127,5 +147,6 @@ def crear_controlador_p(t_objetivo=TIEMPO_OBJETIVO_S, kd=0.8, kv=0.6):
 def crear_todo_o_nada(t_objetivo=TIEMPO_OBJETIVO_S, freno=-2.0, acel=1.0):
     """Todo o nada: frena fuerte si el hueco es menor que el objetivo y acelera si no."""
     def controlador(dist_s, vrel_kmh):
+        """Frena o acelera según si el hueco actual está por debajo del objetivo."""
         return freno if dist_s < t_objetivo else acel
     return controlador

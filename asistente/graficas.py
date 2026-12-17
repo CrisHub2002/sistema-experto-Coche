@@ -10,6 +10,11 @@ COLORES = {"Difuso": "tab:blue", "Proporcional": "tab:green", "Todo o nada": "ta
 
 
 def _guardar(fig, ruta):
+    """Ajusta una figura, la guarda en disco y libera sus recursos.
+
+    Crea el directorio de destino cuando sea necesario y devuelve la ruta de
+    la imagen generada.
+    """
     os.makedirs(os.path.dirname(ruta) or ".", exist_ok=True)
     fig.tight_layout()
     fig.savefig(ruta, dpi=130)
@@ -18,7 +23,11 @@ def _guardar(fig, ruta):
 
 
 def funciones_pertenencia(ctrl, ruta):
-    """Funciones de pertenencia de las dos entradas y la salida."""
+    """Genera una gráfica con las funciones de pertenencia de las tres variables.
+
+    Representa distancia, velocidad relativa y aceleración en tres paneles
+    verticales y guarda el resultado en ``ruta``.
+    """
     fig, ejes = plt.subplots(3, 1, figsize=(8, 9))
     for ax, var, titulo, unidad in [(ejes[0], ctrl.dist, "Distancia con el coche de delante", "s"),
                                     (ejes[1], ctrl.vrel, "Velocidad relativa (delante − nuestra)", "km/h"),
@@ -34,7 +43,11 @@ def funciones_pertenencia(ctrl, ruta):
 
 
 def superficie(ctrl, ruta, punto=None):
-    """Superficie de control en 2D y 3D. punto = (dist, vrel, aceleración) opcional."""
+    """Genera las superficies de control difuso en 2D y 3D.
+
+    ``punto`` puede contener ``(distancia, velocidad_relativa, aceleracion)``
+    para marcar una decisión concreta sobre la vista bidimensional.
+    """
     ds = np.linspace(0, 6 * ctrl.factor, 49)
     vs = np.linspace(-20, 20, 41)
     z = np.array([[ctrl(d, v) for d in ds] for v in vs])
@@ -59,7 +72,11 @@ def superficie(ctrl, ruta, punto=None):
 
 
 def comparativa(historiales, escenario, ruta, objetivo_s=2.0, lluvia=False):
-    """Compara controladores en un escenario. historiales = {nombre: Historial}."""
+    """Compara varios controladores en velocidad, hueco y aceleración.
+
+    ``historiales`` contiene un objeto de historial por nombre de controlador.
+    El escenario y las condiciones de lluvia se incluyen en el título.
+    """
     fig, ejes = plt.subplots(3, 1, figsize=(10, 10), sharex=True)
     primero = next(iter(historiales.values()))
     t = np.array(primero.t)

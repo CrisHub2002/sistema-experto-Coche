@@ -33,6 +33,7 @@ def ejecutar_caso(caso, base, estrategia):
 
     # Hacia atrás: pregunta(h) se contesta con las respuestas del caso
     def preguntar(h, pila):
+        """Responde afirmativamente solo si el hecho aparece en las respuestas."""
         return h in afirmativos
 
     for e in espera:

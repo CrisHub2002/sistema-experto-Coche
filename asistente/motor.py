@@ -23,6 +23,7 @@ class Regla:
 
 
 def _leer(ruta):
+    """Carga y devuelve los datos YAML/JSON de la ruta indicada."""
     with open(ruta, encoding="utf-8") as f:
         if str(ruta).endswith((".yaml", ".yml")):
             import yaml                      # pip install pyyaml
@@ -31,6 +32,7 @@ def _leer(ruta):
 
 
 def _a_reglas(datos):
+    """Convierte la sección «reglas» de los datos cargados en objetos Regla."""
     return [Regla(r["id"], tuple(r["si"]), r["entonces"], r.get("prioridad", 0))
             for r in datos["reglas"]]
 
@@ -187,6 +189,7 @@ class Interrogador:
 
     def __init__(self, reglas, preguntas, incompatibles=(),
                  entrada=input, salida=print):
+        """Inicializa el estado, las entradas de usuario y las incompatibilidades."""
         self.reglas = reglas
         self.preguntas = preguntas
         self.incompatibles = [tuple(p) for p in incompatibles]
@@ -195,6 +198,7 @@ class Interrogador:
         self.orden = []                   # hechos preguntados, en orden
 
     def __call__(self, hecho, pila):
+        """Obtiene o conserva la respuesta sí/no para un hecho primitivo."""
         if hecho in self.respuestas:
             return self.respuestas[hecho]
         # Si ya sabemos que un hecho incompatible es cierto, este es falso.

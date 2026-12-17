@@ -7,9 +7,9 @@ No sabe nada del tema: trabaja con hechos (cadenas) y reglas.
 def explicar(hecho, origen, nivel=0, inicial="dato inicial", _vistos=()):
     """Devuelve una lista de líneas con el árbol que justifica un hecho.
 
-    - Si el hecho no está en origen: "hecho: dato inicial".
-    - Si está: "hecho: por Rx" y, debajo, la explicación de cada premisa
-      de Rx con dos espacios más de sangría por nivel.
+    Recorre recursivamente las reglas registradas en ``origen``. Si un hecho
+    no fue concluido por una regla, se identifica como dato inicial y se evita
+    repetir hechos ya visitados para cortar posibles ciclos.
     """
     sangria = "  " * nivel
     regla = origen.get(hecho)
@@ -47,8 +47,8 @@ def como(hecho, origen, inicial="respuesta del usuario"):
 def por_que(hecho, pila, reglas):
     """Texto de «¿por qué me lo preguntas?».
 
-    pila: ids de las reglas que se están intentando aplicar, de la más lejana
-    (la del objetivo) a la más cercana a la pregunta.
+    Explica que una pregunta se hace para demostrar el hecho indicado o para
+    satisfacer las premisas de las reglas que aparecen en ``pila``.
     """
     por_id = {r.id: r for r in reglas}
     if not pila:
